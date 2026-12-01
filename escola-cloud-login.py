@@ -264,43 +264,59 @@ if st.session_state.form_visivel:
 
             if submit_button:
                 if solicitante and str(solicitante).strip() != "":
+                    st.session_state.pop("erro_upload", None)
                     url_arquivo_supabase = None
+                    falha_upload = False
 
                     if uploaded_file is not None:
                         try:
-                            caminho_arquivo = f"registros/{datetime.now().strftime('%Y%m%d%H%M%S')}_{uploaded_file.name}"
+                            nome_seguro = "".join(
+                                c if c.isalnum() or c in ("-", "_", ".") else "_"
+                                for c in uploaded_file.name
+                            )
+                            caminho_arquivo = (
+                                f"registros/{datetime.now().strftime('%Y%m%d%H%M%S')}_{nome_seguro}"
+                            )
                             bytes_arquivo = uploaded_file.getvalue()
-                            
+
                             supabase.storage.from_(BUCKET_NAME).upload(
                                 path=caminho_arquivo,
                                 file=bytes_arquivo,
-                                file_options={"content-type": uploaded_file.type}
+                                file_options={"content-type": uploaded_file.type},
                             )
-                            url_resp = supabase.storage.from_(BUCKET_NAME).get_public_url(caminho_arquivo)
-                            url_arquivo_supabase = url_resp
+                            url_arquivo_supabase = supabase.storage.from_(
+                                BUCKET_NAME
+                            ).get_public_url(caminho_arquivo)
                         except Exception as e:
-                            st.error(f"Erro ao enviar arquivo para o Supabase Storage: {e}")
+                            falha_upload = True
+                            st.session_state["erro_upload"] = (
+                                f"Erro ao enviar arquivo para o Supabase Storage: {e}"
+                            )
 
-                    registro = {
-                        "id": datetime.now().strftime("%Y%m%d%H%M%S"),
-                        "data_registro": datetime.now().strftime("%d/%m/%Y %H:%M"),
-                        "solicitante": str(solicitante).strip(),
-                        "observacao": str(observacao).strip() if observacao else "",
-                        "data_inicio": data_inicio,
-                        "data_fim": data_fim,
-                        "componente": componente,
-                        "docente": docente,
-                        "bimestre_ano": bimestre_ano,
-                        "arquivo_url": url_arquivo_supabase
-                    }
+                    if not falha_upload:
+                        registro = {
+                            "id": datetime.now().strftime("%Y%m%d%H%M%S"),
+                            "data_registro": datetime.now().strftime("%d/%m/%Y %H:%M"),
+                            "solicitante": str(solicitante).strip(),
+                            "observacao": str(observacao).strip() if observacao else "",
+                            "data_inicio": data_inicio,
+                            "data_fim": data_fim,
+                            "componente": componente,
+                            "docente": docente,
+                            "bimestre_ano": bimestre_ano,
+                            "arquivo_url": url_arquivo_supabase,
+                        }
 
-                    dados[tipo_chave].append(registro)
-                    salvar_dados(dados)
-                    st.session_state.form_visivel = False
-                    st.success("Registro salvo com sucesso!")
-                    st.rerun()
+                        dados[tipo_chave].append(registro)
+                        salvar_dados(dados)
+                        st.session_state.form_visivel = False
+                        st.success("Registro salvo com sucesso!")
+                        st.rerun()
                 else:
                     st.error("Por favor, preencha o campo do responsável/solicitante.")
+
+            if st.session_state.get("erro_upload"):
+                st.error(st.session_state["erro_upload"])
 
 st.markdown("---")
 
