@@ -226,11 +226,14 @@ if mostrar_form:
 # ==========================================
 if st.session_state.form_visivel:
     with st.container(border=True):
+        st.caption(
+            "No APK Android, se o seletor interno do WebView não abrir, salve o registro aqui "
+            "e use o botão 'Escolher arquivo' na barra inferior do app para anexar o arquivo direto do aparelho."
+        )
         with st.form(key=f"form_{tipo_chave}", clear_on_submit=True):
 
             data_inicio = data_fim = componente = docente = bimestre_ano = solicitante = observacao = None
             uploaded_file = None
-            url_arquivo_manual = ""
 
             if tipo_chave == "Atestados":
                 col1, col2 = st.columns(2)
@@ -241,7 +244,6 @@ if st.session_state.form_visivel:
                 solicitante = st.text_input("Solicitante")
                 observacao = st.text_area("Observação")
                 uploaded_file = st.file_uploader("Envio de Arquivo (Opcional)", type=["pdf", "doc", "docx", "png", "jpg", "jpeg"])
-                url_arquivo_manual = st.text_input("Ou cole o link do arquivo (opcional, se o seletor do APK não abrir)")
 
             elif tipo_chave == "Guias_Planos":
                 componente = st.text_input("Componente Curricular")
@@ -249,7 +251,6 @@ if st.session_state.form_visivel:
                 bimestre_ano = st.text_input("Bimestre / Ano (Ex: 1º Bimestre / 2026 ou 2026)")
                 observacao = st.text_area("Observação (Opcional)")
                 uploaded_file = st.file_uploader("Envio de Arquivo", type=["pdf", "doc", "docx", "png", "jpg", "jpeg"])
-                url_arquivo_manual = st.text_input("Ou cole o link do arquivo (opcional, se o seletor do APK não abrir)")
                 solicitante = docente
 
             elif tipo_chave == "Reunioes_Conselhos":
@@ -257,13 +258,11 @@ if st.session_state.form_visivel:
                 data_inicio = st.text_input("Data da Reunião (DD/MM/AAAA)", value=datetime.today().strftime("%d/%m/%Y"))
                 observacao = st.text_area("Pauta / Ata / Observações")
                 uploaded_file = st.file_uploader("Documento Anexo (Ata/Pauta - Opcional)", type=["pdf", "doc", "docx", "png", "jpg", "jpeg"])
-                url_arquivo_manual = st.text_input("Ou cole o link do arquivo (opcional, se o seletor do APK não abrir)")
 
             else:  # Comunicados e Solicitações
                 solicitante = st.text_input("Solicitante / Comunicante")
                 observacao = st.text_area("Observação")
                 uploaded_file = st.file_uploader("Envio de Arquivo (Opcional)", type=["pdf", "doc", "docx", "png", "jpg", "jpeg"])
-                url_arquivo_manual = st.text_input("Ou cole o link do arquivo (opcional, se o seletor do APK não abrir)")
 
             submit_button = st.form_submit_button(label="Salvar Registro", use_container_width=True)
 
@@ -297,8 +296,6 @@ if st.session_state.form_visivel:
                             st.session_state["erro_upload"] = (
                                 f"Erro ao enviar arquivo para o Supabase Storage: {e}"
                             )
-                    elif url_arquivo_manual and str(url_arquivo_manual).strip().startswith(("http://", "https://")):
-                        url_arquivo_supabase = str(url_arquivo_manual).strip()
 
                     if not falha_upload:
                         registro = {
