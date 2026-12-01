@@ -118,17 +118,17 @@ def verificar_credenciais(login_informado, senha_informada, dados_sistema) -> bo
         if not lista_usuarios:
             st.warning("⚠️ Nenhum utilizador cadastrado no sistema.")
             return False
-            
+
         login_limpo = str(login_informado).strip()
         senha_limpa = str(senha_informada).strip()
-        
+
         for user in lista_usuarios:
             db_login = str(user.get("login", "")).strip()
             db_senha = str(user.get("senha", "")).strip()
-            
+
             if db_login == login_limpo and db_senha == senha_limpa:
                 return True
-                
+
         return False
     except Exception as e:
         st.error(f"Erro ao validar credenciais: {e}")
@@ -158,12 +158,12 @@ if "autenticado" not in st.session_state:
 # ==========================================
 if not st.session_state.autenticado:
     st.title("🏫 Comunicação Escolar")
-    
+
     with st.form("form_login"):
         login_input = st.text_input("Login")
         senha_input = st.text_input("Senha", type="password")
         submit_login = st.form_submit_button("Entrar", use_container_width=True)
-        
+
         if submit_login:
             if verificar_credenciais(login_input, senha_input, dados):
                 st.session_state.autenticado = True
@@ -171,7 +171,7 @@ if not st.session_state.autenticado:
                 st.rerun()
             else:
                 st.error("Login ou senha incorretos.")
-    
+
     st.stop()
 
 # ==========================================
@@ -212,7 +212,7 @@ with col_titulo:
     st.header(f"{opcao_selecionada}")
 
 with col_botao:
-    st.write("") 
+    st.write("")
     mostrar_form = st.button("Cadastrar (+)", use_container_width=True)
 
 if "form_visivel" not in st.session_state:
@@ -230,6 +230,7 @@ if st.session_state.form_visivel:
 
             data_inicio = data_fim = componente = docente = bimestre_ano = solicitante = observacao = None
             uploaded_file = None
+            url_arquivo_manual = ""
 
             if tipo_chave == "Atestados":
                 col1, col2 = st.columns(2)
@@ -240,6 +241,7 @@ if st.session_state.form_visivel:
                 solicitante = st.text_input("Solicitante")
                 observacao = st.text_area("Observação")
                 uploaded_file = st.file_uploader("Envio de Arquivo (Opcional)", type=["pdf", "doc", "docx", "png", "jpg", "jpeg"])
+                url_arquivo_manual = st.text_input("Ou cole o link do arquivo (opcional, se o seletor do APK não abrir)")
 
             elif tipo_chave == "Guias_Planos":
                 componente = st.text_input("Componente Curricular")
@@ -247,6 +249,7 @@ if st.session_state.form_visivel:
                 bimestre_ano = st.text_input("Bimestre / Ano (Ex: 1º Bimestre / 2026 ou 2026)")
                 observacao = st.text_area("Observação (Opcional)")
                 uploaded_file = st.file_uploader("Envio de Arquivo", type=["pdf", "doc", "docx", "png", "jpg", "jpeg"])
+                url_arquivo_manual = st.text_input("Ou cole o link do arquivo (opcional, se o seletor do APK não abrir)")
                 solicitante = docente
 
             elif tipo_chave == "Reunioes_Conselhos":
@@ -254,11 +257,13 @@ if st.session_state.form_visivel:
                 data_inicio = st.text_input("Data da Reunião (DD/MM/AAAA)", value=datetime.today().strftime("%d/%m/%Y"))
                 observacao = st.text_area("Pauta / Ata / Observações")
                 uploaded_file = st.file_uploader("Documento Anexo (Ata/Pauta - Opcional)", type=["pdf", "doc", "docx", "png", "jpg", "jpeg"])
+                url_arquivo_manual = st.text_input("Ou cole o link do arquivo (opcional, se o seletor do APK não abrir)")
 
-            else: # Comunicados e Solicitações
+            else:  # Comunicados e Solicitações
                 solicitante = st.text_input("Solicitante / Comunicante")
                 observacao = st.text_area("Observação")
                 uploaded_file = st.file_uploader("Envio de Arquivo (Opcional)", type=["pdf", "doc", "docx", "png", "jpg", "jpeg"])
+                url_arquivo_manual = st.text_input("Ou cole o link do arquivo (opcional, se o seletor do APK não abrir)")
 
             submit_button = st.form_submit_button(label="Salvar Registro", use_container_width=True)
 
@@ -292,6 +297,8 @@ if st.session_state.form_visivel:
                             st.session_state["erro_upload"] = (
                                 f"Erro ao enviar arquivo para o Supabase Storage: {e}"
                             )
+                    elif url_arquivo_manual and str(url_arquivo_manual).strip().startswith(("http://", "https://")):
+                        url_arquivo_supabase = str(url_arquivo_manual).strip()
 
                     if not falha_upload:
                         registro = {
@@ -366,3 +373,4 @@ else:
         # Insere um bloco de anúncio intercalado a cada 5 registros na listagem
         if (idx + 1) % 5 == 0:
             renderizar_bloco_anuncio()
+            
